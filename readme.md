@@ -624,7 +624,7 @@ scripts/
 stencil.config.ts          Stencil build configuration
 ```
 
-> The dev script (`npm start`) automatically launches `scripts/image-proxy.mjs` on port 3001. The canvas helper tries direct CORS first, then this proxy as a fallback, before loading the image tainted (which would block export).
+> The dev script (`npm start`) automatically launches `scripts/image-proxy.mjs` on port 3001. The canvas helper tries direct CORS first, then this proxy as a fallback, before loading the image tainted (which would block export). Production builds skip the proxy: in a shop page, `localhost` is the customer's own machine. Product images there need CORS headers or the same origin.
 >
 > Whichever route works is remembered per URL, so switching between decorations does not
 > repeat a failed CORS request every time. The tainted fallback is remembered only for a

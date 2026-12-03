@@ -1,4 +1,4 @@
-import { generateObjectId, fitLogoToPrintArea, printAreaFrame, printAreaPixelSize, projectOntoFrame, toFrameLocal, fromFrameLocal, printAreaToPixelCorners, pixelCornersToPrintArea, legacyToPrintArea, defaultPrintArea, trimSvgWhitespace, isPixelPrintArea, normalizePrintArea, parseSvgDimensions, upscaleSvgDataUrl, clampToPrintAreaFrame, markAsBackground, isRouteUsable, PLAIN_RETRY_AFTER_MS } from './canvas-helpers';
+import { generateObjectId, fitLogoToPrintArea, printAreaFrame, printAreaPixelSize, projectOntoFrame, toFrameLocal, fromFrameLocal, printAreaToPixelCorners, pixelCornersToPrintArea, legacyToPrintArea, defaultPrintArea, trimSvgWhitespace, isPixelPrintArea, normalizePrintArea, parseSvgDimensions, upscaleSvgDataUrl, clampToPrintAreaFrame, markAsBackground, isRouteUsable, PLAIN_RETRY_AFTER_MS, probeStrategies } from './canvas-helpers';
 import { Rect } from 'fabric';
 import { PrintArea, LegacyPrintArea } from '../types';
 
@@ -274,6 +274,17 @@ describe('isRouteUsable', () => {
     // for as long as the session stays open.
     expect(isRouteUsable({ strategy: 'plain', recordedAt: 1_000 }, 1_000 + PLAIN_RETRY_AFTER_MS)).toBe(false);
     expect(isRouteUsable({ strategy: 'plain', recordedAt: 0 }, PLAIN_RETRY_AFTER_MS * 10)).toBe(false);
+  });
+});
+
+describe('probeStrategies', () => {
+  it('tries the local proxy in a dev build', () => {
+    expect(probeStrategies(true)).toEqual(['cors', 'proxy']);
+  });
+
+  it('never asks for the local proxy in a production build', () => {
+    // In a shop page, localhost is the customer's own machine.
+    expect(probeStrategies(false)).toEqual(['cors']);
   });
 });
 
