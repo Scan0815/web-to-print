@@ -1,3 +1,4 @@
+import { Build } from '@stencil/core';
 import { StaticCanvas, FabricImage, FabricObject } from 'fabric';
 import { CanvasTransform, PrintArea, LegacyPrintArea, RelativePoint } from '../types';
 import { sanitizeSvgForMount } from './svg-sanitize';
@@ -35,6 +36,7 @@ export function markAsBackground(obj: FabricObject): void {
   (obj as TaggedFabricObject)._isBackground = true;
 }
 
+/** The dev-only CORS proxy started by `npm start` (`scripts/image-proxy.mjs`). */
 const IMAGE_PROXY_BASE = 'http://localhost:3001';
 
 /**
@@ -72,6 +74,15 @@ export function isRouteUsable(route: ImageRoute, now: number): boolean {
   return route.strategy !== 'plain' || now - route.recordedAt < PLAIN_RETRY_AFTER_MS;
 }
 
+/**
+ * The routes tried before the tainted `plain` load. The local proxy only exists on a
+ * developer machine: in a shop page it would point at the customer's own computer, so a
+ * production build never asks for it.
+ */
+export function probeStrategies(isDev: boolean): ReadonlyArray<'cors' | 'proxy'> {
+  return isDev ? ['cors', 'proxy'] : ['cors'];
+}
+
 function proxyUrlFor(url: string): string {
   return `${IMAGE_PROXY_BASE}/?url=${encodeURIComponent(url)}`;
 }
@@ -82,7 +93,7 @@ async function loadWithStrategy(url: string, strategy: ImageStrategy): Promise<F
   return FabricImage.fromURL(url);
 }
 
-/** Load a FabricImage from a URL, trying CORS → local proxy → plain load (tainted). */
+/** Load a FabricImage from a URL, trying CORS → local proxy (dev builds only) → plain load (tainted). */
 async function loadFabricImage(url: string): Promise<FabricImage> {
   // Data URLs and blob URLs are always same-origin
   if (url.startsWith('data:') || url.startsWith('blob:')) {
@@ -99,7 +110,7 @@ async function loadFabricImage(url: string): Promise<FabricImage> {
     }
   }
 
-  for (const strategy of ['cors', 'proxy'] as const) {
+  for (const strategy of probeStrategies(Build.isDev)) {
     try {
       const img = await loadWithStrategy(url, strategy);
       imageStrategies.set(url, { strategy, recordedAt: Date.now() });
